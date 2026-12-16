@@ -40,7 +40,7 @@ app.use(helmet({
 // CORS is still locked to our own site.
 app.use((req, res, next) => {
   if (req.headers.origin === cfg.clientOrigin) {
-    res.set({ 'Access-Control-Allow-Origin': cfg.clientOrigin, 'Access-Control-Allow-Headers': 'Authorization, Content-Type', 'Access-Control-Allow-Methods': 'GET,POST,PUT,DELETE,OPTIONS', Vary: 'Origin' });
+    res.set({ 'Access-Control-Allow-Origin': cfg.clientOrigin, 'Access-Control-Allow-Headers': 'Authorization, Content-Type', 'Access-Control-Allow-Methods': 'GET,POST,PUT,PATCH,DELETE,OPTIONS', Vary: 'Origin' });
   }
   if (req.method === 'OPTIONS') return res.status(204).end();
   next();

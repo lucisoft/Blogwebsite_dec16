@@ -52,8 +52,11 @@ r.get('/posts/:id', wrap(async (req, res) => {
   res.json(data);
 }));
 
-const prepare = (b, user) => {
-  const row = { ...b, body: cleanHtml(b.body), slug: b.slug || makeSlug() };
+// isNew: only a new post gets a generated slug. On update a missing slug keeps the old one,
+// so published links do not break.
+const prepare = (b, user, isNew = false) => {
+  const row = { ...b, body: cleanHtml(b.body) };
+  if (b.slug) row.slug = b.slug; else if (isNew) row.slug = makeSlug(); else delete row.slug;
   row.read_minutes = readMinutes(row.body);
   if (user.role === 'writer') { row.status = 'draft'; row.published_at = null; } // writers cannot publish
   if (row.status === 'published' && !row.published_at) row.published_at = new Date().toISOString();
@@ -64,7 +67,7 @@ const prepare = (b, user) => {
 
 r.post('/posts', wrap(async (req, res) => {
   const b = parse(postInput, req.body, res); if (!b) return;
-  const { data, error } = await sb.from('posts').insert({ ...prepare(b, req.user), author_id: req.user.id }).select('id,slug').single();
+  const { data, error } = await sb.from('posts').insert({ ...prepare(b, req.user, true), author_id: req.user.id }).select('id,slug').single();
   if (error) return res.status(400).json({ error: 'save_failed', details: [error.message] });
   res.status(201).json(data);
 }));
