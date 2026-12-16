@@ -1,0 +1,49 @@
+import { supabase } from './supabase.js';
+
+async function call(path, { method = 'GET', body, auth = false, form } = {}) {
+  const headers = {};
+  if (body !== undefined) headers['Content-Type'] = 'application/json';
+  if (auth) {
+    const { data } = await supabase.auth.getSession();
+    if (!data.session) throw Object.assign(new Error('login_required'), { status: 401, code: 'login_required' });
+    headers.Authorization = `Bearer ${data.session.access_token}`;
+  }
+  const res = await fetch(`/api${path}`, { method, headers, body: form ?? (body !== undefined ? JSON.stringify(body) : undefined) });
+  if (res.status === 204) return null;
+  const json = await res.json().catch(() => ({}));
+  if (!res.ok) {
+    if (auth && res.status === 401) await supabase.auth.signOut(); // idle timeout or bad token: leave
+    throw Object.assign(new Error(json.error || 'request_failed'), { status: res.status, code: json.error, details: json.details });
+  }
+  return json;
+}
+
+export const api = {
+  site: () => call('/site'),
+  categories: () => call('/categories'),
+  home: () => call('/home'),
+  posts: (p) => call(`/posts?${new URLSearchParams(p)}`),
+  post: (slug) => call(`/posts/${encodeURIComponent(slug)}`),
+  view: (slug) => call(`/posts/${encodeURIComponent(slug)}/view`, { method: 'POST' }).catch(() => {}),
+  rate: (slug, stars) => call(`/posts/${encodeURIComponent(slug)}/rate`, { method: 'POST', body: { stars } }),
+  contact: (b) => call('/contact', { method: 'POST', body: b }),
+  newsletter: (b) => call('/newsletter', { method: 'POST', body: b }),
+};
+
+export const admin = {
+  start: () => call('/admin/session/start', { method: 'POST', auth: true }),
+  me: () => call('/admin/me', { auth: true }),
+  end: () => call('/admin/session/end', { method: 'POST', auth: true }).catch(() => {}),
+  stats: () => call('/admin/stats', { auth: true }),
+  posts: () => call('/admin/posts', { auth: true }),
+  post: (id) => call(`/admin/posts/${id}`, { auth: true }),
+  savePost: (id, b) => call(id ? `/admin/posts/${id}` : '/admin/posts', { method: id ? 'PUT' : 'POST', body: b, auth: true }),
+  delPost: (id) => call(`/admin/posts/${id}`, { method: 'DELETE', auth: true }),
+  cats: () => call('/admin/categories', { auth: true }),
+  saveCat: (id, b) => call(id ? `/admin/categories/${id}` : '/admin/categories', { method: id ? 'PUT' : 'POST', body: b, auth: true }),
+  delCat: (id) => call(`/admin/categories/${id}`, { method: 'DELETE', auth: true }),
+  ads: () => call('/admin/ads', { auth: true }),
+  saveSlot: (key, b) => call(`/admin/ads/${key}`, { method: 'PUT', body: b, auth: true }),
+  saveSettings: (b) => call('/admin/settings', { method: 'PUT', body: b, auth: true }),
+  upload: (file) => { const f = new FormData(); f.append('file', file); return call('/admin/upload', { method: 'POST', form: f, auth: true }); },
+};

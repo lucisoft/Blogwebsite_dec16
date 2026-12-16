@@ -1,0 +1,52 @@
+import { useEffect, useState } from 'react';
+import { Link, useNavigate } from 'react-router-dom';
+import DOMPurify from 'dompurify';
+import { api } from '../api.js';
+import { useSite } from '../site.jsx';
+import * as legal from '../legal.js';
+
+const TITLES = { about: 'எங்களைப் பற்றி', privacy: 'தனியுரிமைக் கொள்கை', terms: 'விதிமுறைகள்', disclaimer: 'பொறுப்புத் துறப்பு' };
+
+export function Static({ page }) {
+  const nav = useNavigate();
+  useEffect(() => { document.title = `${TITLES[page]} | நுட்பம்`; }, [page]);
+  const html = legal[page].replace('__DATE__', new Date().toLocaleDateString('ta-IN', { year: 'numeric', month: 'long', day: 'numeric' }));
+  // keep in-site links inside the app (no full page reload)
+  const click = (e) => { const a = e.target.closest('a'); const h = a?.getAttribute('href'); if (h && h.startsWith('/')) { e.preventDefault(); nav(h); } };
+  return (
+    <div className="wrap"><section className="page" onClick={click}>
+      <div className="crumb"><Link to="/">முகப்பு</Link> › {TITLES[page]}</div>
+      <div dangerouslySetInnerHTML={{ __html: DOMPurify.sanitize(html, { ADD_ATTR: ['target'] }) }} />
+    </section></div>
+  );
+}
+
+export function Contact() {
+  const { settings } = useSite();
+  const [f, setF] = useState({ name: '', email: '', subject: '', message: '', website: '' });
+  const [s, setS] = useState('');
+  useEffect(() => { document.title = 'தொடர்பு | நுட்பம்'; }, []);
+  const set = (k) => (e) => setF({ ...f, [k]: e.target.value });
+  const submit = async (e) => {
+    e.preventDefault(); setS('');
+    try { await api.contact(f); setS('ok'); setF({ name: '', email: '', subject: '', message: '', website: '' }); } catch { setS('err'); }
+  };
+  return (
+    <div className="wrap"><section className="page">
+      <div className="crumb"><Link to="/">முகப்பு</Link> › தொடர்பு</div>
+      <h1>எங்களைத் தொடர்பு கொள்ள</h1>
+      <p>கருத்துகள், திருத்தங்கள், கட்டுரை யோசனைகள் அல்லது விளம்பர விசாரணைகளுக்கு கீழே உள்ள படிவத்தைப் பயன்படுத்துங்கள்.</p>
+      {settings.contact_email && <p><strong>மின்னஞ்சல்:</strong> {settings.contact_email}</p>}
+      <form className="cform" onSubmit={submit}>
+        <label>பெயர்<input value={f.name} onChange={set('name')} required maxLength={80} autoComplete="name" /></label>
+        <label>மின்னஞ்சல்<input type="email" value={f.email} onChange={set('email')} required maxLength={120} autoComplete="email" /></label>
+        <label>தலைப்பு<input value={f.subject} onChange={set('subject')} maxLength={120} /></label>
+        <label>செய்தி<textarea rows={5} value={f.message} onChange={set('message')} required minLength={5} maxLength={3000} /></label>
+        <input value={f.website} onChange={set('website')} tabIndex={-1} autoComplete="off" aria-hidden="true" style={{ position: 'absolute', left: -9999 }} />
+        <div><button className="btn">அனுப்பு</button></div>
+        {s === 'ok' && <p className="ok" style={{ display: 'block' }}>நன்றி! உங்கள் செய்தி கிடைத்தது.</p>}
+        {s === 'err' && <p className="err">அனுப்ப முடியவில்லை. சிறிது நேரம் கழித்து முயலுங்கள்.</p>}
+      </form>
+    </section></div>
+  );
+}

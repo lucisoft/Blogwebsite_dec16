@@ -1,0 +1,76 @@
+import express from 'express';
+import helmet from 'helmet';
+import path from 'node:path';
+import fs from 'node:fs';
+import { cfg } from './config.js';
+import { globalLimit } from './limits.js';
+import publicRoutes from './routes/public.js';
+import adminRoutes from './routes/admin.js';
+import seoRoutes from './routes/seo.js';
+
+const app = express();
+app.disable('x-powered-by');
+if (cfg.trustProxy) app.set('trust proxy', 1);
+
+// Security headers. The CSP allows Google AdSense and Supabase image storage, nothing else.
+const supa = new URL(cfg.supabaseUrl).origin;
+app.use(helmet({
+  contentSecurityPolicy: {
+    useDefaults: false,
+    directives: {
+      defaultSrc: ["'self'"],
+      scriptSrc: ["'self'", 'https://pagead2.googlesyndication.com', 'https://www.googletagservices.com', 'https://partner.googleadservices.com', 'https://ep2.adtrafficquality.google', 'https://fundingchoicesmessages.google.com'],
+      frameSrc: ['https://googleads.g.doubleclick.net', 'https://tpc.googlesyndication.com', 'https://www.google.com', 'https://fundingchoicesmessages.google.com'],
+      imgSrc: ["'self'", 'data:', 'blob:', supa, 'https:'],
+      connectSrc: ["'self'", supa, 'https://pagead2.googlesyndication.com', 'https://ep1.adtrafficquality.google', 'https://fundingchoicesmessages.google.com'],
+      styleSrc: ["'self'", "'unsafe-inline'", 'https://fonts.googleapis.com'],
+      fontSrc: ["'self'", 'https://fonts.gstatic.com'],
+      objectSrc: ["'none'"],
+      baseUri: ["'self'"],
+      formAction: ["'self'"],
+      frameAncestors: ["'self'"],
+    },
+  },
+  crossOriginEmbedderPolicy: false, // required so ad iframes load
+  referrerPolicy: { policy: 'strict-origin-when-cross-origin' },
+  hsts: cfg.isProd ? { maxAge: 31536000, includeSubDomains: true } : false,
+}));
+
+// Admin requests carry a Bearer token (not cookies), so cross-site request forgery cannot ride on a cookie.
+// CORS is still locked to our own site.
+app.use((req, res, next) => {
+  if (req.headers.origin === cfg.clientOrigin) {
+    res.set({ 'Access-Control-Allow-Origin': cfg.clientOrigin, 'Access-Control-Allow-Headers': 'Authorization, Content-Type', 'Access-Control-Allow-Methods': 'GET,POST,PUT,DELETE,OPTIONS', Vary: 'Origin' });
+  }
+  if (req.method === 'OPTIONS') return res.status(204).end();
+  next();
+});
+
+app.use(globalLimit);
+app.use(express.json({ limit: '300kb' }));
+
+app.use(seoRoutes);
+app.use('/api/admin', adminRoutes);
+app.use('/api', publicRoutes);
+app.use('/api', (req, res) => res.status(404).json({ error: 'not_found' }));
+
+// Production: serve the built React site from the same server.
+if (cfg.clientDist) {
+  const dist = path.resolve(cfg.clientDist);
+  if (fs.existsSync(dist)) {
+    app.use(express.static(dist, { maxAge: '1h', index: false }));
+    app.get('*', (req, res) => res.sendFile(path.join(dist, 'index.html')));
+  }
+}
+
+// Errors: log the real reason on the server, show nothing sensitive to the visitor.
+app.use((err, req, res, next) => {
+  if (err?.code === 'LIMIT_FILE_SIZE') return res.status(413).json({ error: 'file_too_large' });
+  if (err?.type === 'entity.too.large') return res.status(413).json({ error: 'too_large' });
+  if (err?.type === 'entity.parse.failed') return res.status(400).json({ error: 'bad_json' });
+  console.error(err);
+  res.status(500).json({ error: 'server_error' });
+});
+
+app.listen(cfg.port, () => console.log(`Nutpam API listening on :${cfg.port}`));
+export default app;
