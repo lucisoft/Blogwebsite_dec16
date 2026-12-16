@@ -7,7 +7,7 @@ export default function Settings() {
   const set = (k) => (e) => setF({ ...f, [k]: e.target.value });
   const save = async (e) => {
     e.preventDefault(); setErr(''); setMsg('');
-    try { await admin.saveSettings({ site_name: f.site_name, contact_email: f.contact_email, seo_description: f.seo_description }); setMsg('சேமிக்கப்பட்டது'); }
+    try { await admin.saveSettings({ site_name: f.site_name, contact_email: f.contact_email, seo_description: f.seo_description, youtube_url: f.youtube_url || '', app_url: f.app_url || '' }); setMsg('சேமிக்கப்பட்டது'); }
     catch (x) { setErr((x.details || [x.code]).join(' · ')); }
   };
   if (!f) return <p>{err || 'ஏற்றுகிறது…'}</p>;
@@ -17,7 +17,9 @@ export default function Settings() {
       <label>தளப் பெயர்<input value={f.site_name || ''} onChange={set('site_name')} maxLength={60} /></label>
       <label>தொடர்பு மின்னஞ்சல்<input type="email" value={f.contact_email || ''} onChange={set('contact_email')} /></label>
       <label>முகப்பு SEO விளக்கம்<textarea rows={3} value={f.seo_description || ''} onChange={set('seo_description')} maxLength={300} /></label>
+      <label>YouTube சேனல் இணைப்பு (https://… , காலியாக விட்டால் மறைந்துவிடும்)<input value={f.youtube_url || ''} onChange={set('youtube_url')} maxLength={200} placeholder="https://www.youtube.com/@yourchannel" /></label>
+      <label>மொபைல் ஆப் இணைப்பு (https://… , காலியாக விட்டால் மறைந்துவிடும்)<input value={f.app_url || ''} onChange={set('app_url')} maxLength={200} /></label>
       <button className="btn">சேமி</button>
-      <p className="sample">நிர்வாகிகளைச் சேர்க்க README-யில் உள்ள படியைப் பாருங்கள். தானியங்கி வெளியேற்ற நேரம் server/.env-ல் ADMIN_IDLE_MINUTES.</p>
+      <p className="sample">பயனர்களை "பயனர்கள்" பக்கத்தில் சேர்க்கலாம். தானியங்கி வெளியேற்ற நேரம் server/.env-ல் ADMIN_IDLE_MINUTES.</p>
     </form></>);
 }

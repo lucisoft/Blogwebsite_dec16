@@ -5,6 +5,7 @@ import { useSite } from '../site.jsx';
 import AdSlot from '../components/AdSlot.jsx';
 import { Card, Row, Li, Overlay, Numbered, Head, Cover, Meta } from '../components/Posts.jsx';
 import { Newsletter } from '../components/Layout.jsx';
+import { WeatherMoon, Digest, Videos, GamesZone, YouTubeRow, AppPromo } from '../components/Extras.jsx';
 
 const MAX_PAGES = 3; // after 3 loads the feed stops and the footer becomes reachable
 
@@ -75,6 +76,7 @@ export default function Home() {
           <AdSlot name="top-leaderboard" cls="lb" />
         </div>
         <aside className="rail">
+          <WeatherMoon />
           <section className="box"><Head title="அதிகம் படித்தவை" /><Numbered list={d.mostRead} /></section>
           <AdSlot name="sidebar-rect" cls="rect" />
         </aside>
@@ -87,6 +89,8 @@ export default function Home() {
               <div className="cbig"><Overlay p={list[0]} /><div className="g22">{list.slice(1, 5).map((p) => <Card key={p.id} p={p} />)}</div></div>
             </section>
           ))}
+
+          <Digest list={d.mostRead} />
 
           <section className="box lav"><Head title="முக்கிய அப்டேட்கள்" />
             <div className="car"><div className="scroll">{d.latest.slice(5, 14).map((p) => (
@@ -106,11 +110,16 @@ export default function Home() {
             </section>
           ))}
 
+          <Videos list={d.latest} />
+          <GamesZone />
+          <YouTubeRow />
+
           <Feed />
         </div>
         <aside className="rail">
           <AdSlot name="sidebar-tall" cls="tall" />
           <Newsletter />
+          <AppPromo />
           <section className="box"><Head title="தலைப்புகள்" /><div className="scroll" style={{ display: 'flex', flexWrap: 'wrap', gap: 8 }}>{d.categories.map((c) => <Link key={c.slug} className="chip" to={`/c/${c.slug}`}>{c.name_ta}</Link>)}</div></section>
         </aside>
       </div>

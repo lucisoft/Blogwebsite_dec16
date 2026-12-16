@@ -77,7 +77,7 @@ r.post('/posts/:slug/rate', rateLimitVote, wrap(async (req, res) => {
 // public site settings + ad slots (only what the browser needs)
 r.get('/site', wrap(async (req, res) => {
   const [s, a] = await Promise.all([
-    sb.from('site_settings').select('key,value').in('key', ['site_name', 'contact_email', 'publisher_id', 'seo_description']),
+    sb.from('site_settings').select('key,value').in('key', ['site_name', 'contact_email', 'publisher_id', 'seo_description', 'youtube_url', 'app_url']),
     sb.from('ad_slots').select('key,slot_id,enabled'),
   ]);
   if (s.error) throw s.error; if (a.error) throw a.error;

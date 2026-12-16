@@ -22,7 +22,7 @@ app.use(helmet({
       scriptSrc: ["'self'", 'https://pagead2.googlesyndication.com', 'https://www.googletagservices.com', 'https://partner.googleadservices.com', 'https://ep2.adtrafficquality.google', 'https://fundingchoicesmessages.google.com'],
       frameSrc: ['https://googleads.g.doubleclick.net', 'https://tpc.googlesyndication.com', 'https://www.google.com', 'https://fundingchoicesmessages.google.com'],
       imgSrc: ["'self'", 'data:', 'blob:', supa, 'https:'],
-      connectSrc: ["'self'", supa, 'https://pagead2.googlesyndication.com', 'https://ep1.adtrafficquality.google', 'https://fundingchoicesmessages.google.com'],
+      connectSrc: ["'self'", supa, 'https://api.open-meteo.com', 'https://pagead2.googlesyndication.com', 'https://ep1.adtrafficquality.google', 'https://fundingchoicesmessages.google.com'],
       styleSrc: ["'self'", "'unsafe-inline'", 'https://fonts.googleapis.com'],
       fontSrc: ["'self'", 'https://fonts.gstatic.com'],
       objectSrc: ["'none'"],

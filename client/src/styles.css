@@ -379,3 +379,21 @@ select{font:inherit;font-size:16px;padding:10px;border:1px solid var(--line);bor
 .adm-wrap .admin{min-height:100vh}
 .adm-wrap{background:var(--bg)}
 .skip{position:absolute;left:-999px}.skip:focus{left:8px;top:8px;background:#fff;padding:8px;z-index:200}
+
+/* ---- extras: weather/moon, digest band, video, quiz, promos ---- */
+.wxg{display:flex;justify-content:space-between;align-items:center;gap:12px}
+.wx .big,.qres .big{font-size:34px;font-weight:800;color:var(--red);line-height:1}
+.wx .sub{font-size:13px;color:var(--mute,#666);margin-top:4px}
+.moon{display:flex;align-items:center;gap:10px;text-align:left}.moon>span{font-size:40px;line-height:1}
+.mag{background:linear-gradient(180deg,light-dark(#fff5f5,#2a1617),var(--panel) 60%)}
+.magbar{display:flex;align-items:center;gap:10px;margin-bottom:12px}.magbar b{background:var(--red);color:#fff;padding:2px 12px;border-radius:4px;transform:skewX(-8deg)}.magbar span{font-weight:800}
+.magrow{display:grid;grid-template-columns:repeat(3,1fr);gap:14px}
+.magcard{position:relative;display:grid;gap:6px;align-content:start}.magcard .no{position:absolute;top:6px;left:6px;z-index:1;background:var(--red);color:#fff;font-weight:800;width:26px;height:26px;border-radius:50%;display:grid;place-items:center}
+.vrow{display:grid;grid-template-columns:repeat(4,1fr);gap:12px}.vid{display:grid;gap:6px;align-content:start}.vid .th{position:relative}
+.play{position:absolute;inset:auto auto 8px 8px;background:#000a;color:#fff;border-radius:50%;width:32px;height:32px;display:grid;place-items:center;font-size:13px}
+.games .q h3{margin:6px 0 12px}.qn{font-size:12px;font-weight:700;color:var(--red)}
+.qopts{display:grid;grid-template-columns:repeat(2,1fr);gap:8px}.qopts .chip{text-align:left;padding:10px 12px}
+.qopts .chip.qok{background:#1d7a3a;border-color:#1d7a3a;color:#fff}.qopts .chip.qbad{background:#b3261e;border-color:#b3261e;color:#fff}
+.qres{text-align:center;display:grid;gap:8px;justify-items:center}
+.yt p,.app p{margin:6px 0 10px}.app{background:var(--red);color:#fff}.app .chip{border-color:#fff}
+@media (max-width:640px){.magrow,.vrow,.qopts{grid-template-columns:1fr 1fr}.magrow{grid-template-columns:1fr}}
