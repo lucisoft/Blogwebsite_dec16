@@ -47,3 +47,15 @@ test('publisher id format', () => {
   assert.equal(v.settingsInput.safeParse({ publisher_id: 'pub-1234567890123456' }).success, true);
   assert.equal(v.settingsInput.safeParse({ publisher_id: '<script>' }).success, false);
 });
+
+test('user input needs a strong password and a valid role', () => {
+  assert.ok(v.userInput.safeParse({ email: 'A@b.com', password: 'a-long-enough-pass', role: 'writer' }).success);
+  assert.ok(!v.userInput.safeParse({ email: 'a@b.com', password: 'short', role: 'writer' }).success);
+  assert.ok(!v.userInput.safeParse({ email: 'a@b.com', password: 'a-long-enough-pass', role: 'root' }).success);
+});
+
+test('settings links must be https', () => {
+  assert.ok(v.settingsInput.safeParse({ youtube_url: 'https://www.youtube.com/@x' }).success);
+  assert.ok(v.settingsInput.safeParse({ app_url: '' }).success);
+  assert.ok(!v.settingsInput.safeParse({ youtube_url: 'javascript:alert(1)' }).success);
+});

@@ -70,8 +70,25 @@ Still to do when going live (not code): two-step verification for admin accounts
 - **EU, UK and Switzerland visitors:** Google requires a Google-certified consent platform. The simple banner here is a placeholder. In AdSense go to Privacy & messaging, create the free consent message, and it replaces this banner (also remove `ConsentBanner` for those regions if you prefer).
 - AdSense needs real content before approval: publish 20-30 original articles first.
 
-## What is not in version 1
-Weather and rocket-launch widgets (need outside data sources), e-magazine band, video stories, games zone, YouTube row and app promo (need real content and links), admin user management screen (add users in Supabase), rich-text editor upgrade (the editor uses the browser's built-in editing; TipTap is a good later upgrade), comments.
+## Home page extras
+- Weather (Chennai, free Open-Meteo, no key) and moon phase (computed in the browser), weekly digest band (top read articles), games zone (Tamil science quiz), video section (shows posts tagged `video` or `வீடியோ`).
+- YouTube row and app promo appear only when you fill the links in Admin > அமைப்புகள் (HTTPS only).
+- Not built: rocket-launch widget (needs a paid or key-based data source), comments, a rich-text editor upgrade (TipTap is a good later step).
 
-## Not yet tested
-The code builds and the 9 unit tests pass, and the API was started and checked for validation, headers, limits and sanitising. It has **not** been run against a live Supabase project, so the first login, saving a post and image upload need a real project to confirm.
+## Users and roles
+Admin > பயனர்கள் (admin role only): add a user with a temporary password you share privately, change roles, delete users. You cannot remove your own admin role or the last admin. Writers see only their own drafts and cannot publish.
+The very first admin is still created by hand (steps above), because nobody can log in before one exists.
+
+## Deploy (simple path, one server)
+1. Build the site: `cd client && npm ci && npm run build`.
+2. Host the Node server on Render, Railway or a VPS: `cd server && npm ci && npm start`.
+3. Set these environment variables on the host (never commit them): `SUPABASE_URL`, `SUPABASE_SERVICE_ROLE_KEY`, `HASH_SALT`, `SITE_URL` (your https domain), `CLIENT_ORIGIN` (same domain), `ADMIN_IDLE_MINUTES`, `TRUST_PROXY=1`, `CLIENT_DIST=../client/dist`, `PORT`. The client build needs `VITE_SUPABASE_URL` and `VITE_SUPABASE_ANON_KEY` at build time.
+4. The Node server then serves both the API and the built React site from one domain.
+5. Put Cloudflare in front for HTTPS, caching and DDoS protection.
+6. In Supabase Auth > URL configuration set the Site URL to your domain, and turn off public sign-ups.
+7. Before going live: turn on 2FA for all admin accounts, enable Supabase backups, run `npm audit` in both folders, and replace the placeholder cookie banner with Google's certified consent message.
+
+## Tested and not yet tested
+Server: 11 unit tests pass (sanitising, idle logic, validation, political categories blocked, users, https links). The API was started and checked for validation, security headers, limits and sanitising. The React site builds and was rendered in a browser against a mock API, including the new home widgets and the quiz.
+The database (tables, row level security, storage bucket, sample data) is applied in the Supabase project and checked: visitors can read only categories and published posts.
+**Not yet tested against live Supabase:** first admin login (the "recent login" check reads the token's `amr` claim), saving a post, image upload, user management, and the weather request (blocked in the build sandbox). Please try these once after setting up `.env` and report any error.
