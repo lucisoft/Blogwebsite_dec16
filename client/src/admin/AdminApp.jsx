@@ -10,6 +10,7 @@ import Editor from './Editor.jsx';
 import Categories from './Categories.jsx';
 import Ads from './Ads.jsx';
 import Settings from './Settings.jsx';
+import Users from './Users.jsx';
 
 function Shell({ me, idleMinutes, onLogout }) {
   const { left, stay } = useIdle(idleMinutes, useCallback(() => onLogout('idle'), [onLogout]));
@@ -23,6 +24,7 @@ function Shell({ me, idleMinutes, onLogout }) {
         <NavLink to="/admin/new">புதிய கட்டுரை</NavLink>
         <NavLink to="/admin/categories">பிரிவுகள்</NavLink>
         {isAdmin && <NavLink to="/admin/ads">விளம்பர இடங்கள்</NavLink>}
+        {isAdmin && <NavLink to="/admin/users">பயனர்கள்</NavLink>}
         {isAdmin && <NavLink to="/admin/settings">அமைப்புகள்</NavLink>}
         <span className="sp" />
         <a href="/" target="_blank" rel="noreferrer">← தளத்தைப் பார்</a>
@@ -36,6 +38,7 @@ function Shell({ me, idleMinutes, onLogout }) {
           <Route path="edit/:id" element={<Editor me={me} />} />
           <Route path="categories" element={<Categories me={me} />} />
           <Route path="ads" element={isAdmin ? <Ads /> : <Navigate to="/admin" />} />
+          <Route path="users" element={isAdmin ? <Users me={me} /> : <Navigate to="/admin" />} />
           <Route path="settings" element={isAdmin ? <Settings /> : <Navigate to="/admin" />} />
           <Route path="*" element={<Navigate to="/admin" />} />
         </Routes>

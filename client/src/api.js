@@ -44,6 +44,10 @@ export const admin = {
   delCat: (id) => call(`/admin/categories/${id}`, { method: 'DELETE', auth: true }),
   ads: () => call('/admin/ads', { auth: true }),
   saveSlot: (key, b) => call(`/admin/ads/${key}`, { method: 'PUT', body: b, auth: true }),
+  users: () => call('/admin/users', { auth: true }),
+  addUser: (b) => call('/admin/users', { method: 'POST', body: b, auth: true }),
+  saveUser: (id, b) => call(`/admin/users/${id}`, { method: 'PATCH', body: b, auth: true }),
+  delUser: (id) => call(`/admin/users/${id}`, { method: 'DELETE', auth: true }),
   saveSettings: (b) => call('/admin/settings', { method: 'PUT', body: b, auth: true }),
   upload: (file) => { const f = new FormData(); f.append('file', file); return call('/admin/upload', { method: 'POST', form: f, auth: true }); },
 };

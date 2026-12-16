@@ -6,7 +6,7 @@ import { cfg } from '../config.js';
 import { requireAdmin, allow } from '../auth.js';
 import { cleanHtml, readMinutes } from '../sanitize.js';
 import { loginStartLimit, adminLimit } from '../limits.js';
-import { postInput, categoryInput, adSlotInput, settingsInput, parse, makeSlug } from '../validate.js';
+import { postInput, categoryInput, adSlotInput, settingsInput, userInput, userUpdate, parse, makeSlug } from '../validate.js';
 
 const r = Router();
 const wrap = (fn) => (req, res, next) => fn(req, res, next).catch(next);
@@ -129,6 +129,42 @@ r.put('/settings', allow('admin'), wrap(async (req, res) => {
   const b = parse(settingsInput, req.body, res); if (!b) return;
   const rows = Object.entries(b).map(([key, value]) => ({ key, value }));
   if (rows.length) { const { error } = await sb.from('site_settings').upsert(rows); if (error) throw error; }
+  res.status(204).end();
+}));
+
+// ---- users and roles (admin only) ----
+const adminCount = async () => (await sb.from('profiles').select('id', { count: 'exact', head: true }).eq('role', 'admin')).count ?? 0;
+r.get('/users', allow('admin'), wrap(async (req, res) => {
+  const [p, u] = await Promise.all([sb.from('profiles').select('id,display_name,role'), sb.auth.admin.listUsers({ page: 1, perPage: 200 })]);
+  if (p.error) throw p.error; if (u.error) throw u.error;
+  const byId = new Map(u.data.users.map((x) => [x.id, x]));
+  res.json(p.data.map((x) => ({ ...x, email: byId.get(x.id)?.email || '', last_sign_in_at: byId.get(x.id)?.last_sign_in_at || null })));
+}));
+r.post('/users', allow('admin'), wrap(async (req, res) => {
+  const b = parse(userInput, req.body, res); if (!b) return;
+  const { data, error } = await sb.auth.admin.createUser({ email: b.email, password: b.password, email_confirm: true });
+  if (error || !data?.user) return res.status(400).json({ error: 'create_failed', details: [error?.message || 'could not create user'] });
+  const ins = await sb.from('profiles').insert({ id: data.user.id, display_name: b.display_name, role: b.role });
+  if (ins.error) { await sb.auth.admin.deleteUser(data.user.id); throw ins.error; }
+  res.status(201).json({ id: data.user.id });
+}));
+r.patch('/users/:id', allow('admin'), wrap(async (req, res) => {
+  if (!uuid(req.params.id)) return res.status(404).json({ error: 'not_found' });
+  const b = parse(userUpdate, req.body, res); if (!b) return;
+  if (b.role && b.role !== 'admin') {
+    const { data: cur } = await sb.from('profiles').select('role').eq('id', req.params.id).maybeSingle();
+    if (cur?.role === 'admin' && (req.params.id === req.user.id || (await adminCount()) <= 1))
+      return res.status(409).json({ error: 'last_admin', details: ['You cannot remove your own admin role or the last admin'] });
+  }
+  const { error } = await sb.from('profiles').update(b).eq('id', req.params.id);
+  if (error) throw error;
+  res.status(204).end();
+}));
+r.delete('/users/:id', allow('admin'), wrap(async (req, res) => {
+  if (!uuid(req.params.id)) return res.status(404).json({ error: 'not_found' });
+  if (req.params.id === req.user.id) return res.status(409).json({ error: 'last_admin', details: ['You cannot delete yourself'] });
+  const { error } = await sb.auth.admin.deleteUser(req.params.id); // cascades to profiles and admin_activity
+  if (error) throw error;
   res.status(204).end();
 }));
 

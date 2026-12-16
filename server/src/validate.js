@@ -39,6 +39,8 @@ export const settingsInput = z.object({
   site_name: z.string().trim().min(1).max(60).optional(),
   contact_email: z.string().email().max(120).optional(),
   seo_description: z.string().trim().max(300).optional(),
+  youtube_url: z.string().trim().max(200).regex(/^(https:\/\/[^\s"'<>]+)?$/, 'must start with https://').optional(),
+  app_url: z.string().trim().max(200).regex(/^(https:\/\/[^\s"'<>]+)?$/, 'must start with https://').optional(),
   publisher_id: z.string().regex(/^(pub-[0-9]{16})?$/, 'must look like pub-1234567890123456').optional(),
 });
 
@@ -53,6 +55,17 @@ export const contactInput = z.object({
 export const newsletterInput = z.object({
   email: z.string().trim().email().max(120),
   website: z.string().max(0).optional(),
+});
+
+export const userInput = z.object({
+  email: z.string().trim().toLowerCase().email().max(120),
+  password: z.string().min(12, 'Password must be at least 12 characters').max(72),
+  display_name: z.string().trim().max(60).default(''),
+  role: z.enum(['admin', 'editor', 'writer']),
+});
+export const userUpdate = z.object({
+  display_name: z.string().trim().max(60).optional(),
+  role: z.enum(['admin', 'editor', 'writer']).optional(),
 });
 
 export const ratingInput = z.object({ stars: z.number().int().min(1).max(5) });
