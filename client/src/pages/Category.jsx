@@ -1,9 +1,9 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { useParams, useSearchParams } from 'react-router-dom';
-import { api } from '../api.js';
+import { api, peek, paths } from '../api.js';
 import { useSite } from '../site.jsx';
 import AdSlot from '../components/AdSlot.jsx';
-import { Card, Head } from '../components/Posts.jsx';
+import { Card, Head, Skeleton } from '../components/Posts.jsx';
 
 // Used for /c/:slug and /search?q=
 export default function Category({ search = false }) {
@@ -13,21 +13,30 @@ export default function Category({ search = false }) {
   const cat = categories.find((c) => c.slug === slug);
   const title = search ? `“${q}” தொடர்பானவை` : cat?.name_ta || '';
 
+  const query = (n) => ({ page: n, limit: 12, ...(search ? { q } : { category: slug }) });
+  const reqId = useRef(0); // ignore answers for a category the visitor already left
   const fetchPage = async (n, replace) => {
+    const id = ++reqId.current;
     setLoading(true);
     try {
-      const r = await api.posts({ page: n, limit: 12, ...(search ? { q } : { category: slug }) });
+      const r = await api.posts(query(n));
+      if (id !== reqId.current) return;
       setItems((x) => (replace ? r.items : [...x, ...r.items])); setTotal(r.total); setPage(n);
-    } catch { setItems([]); }
-    setLoading(false);
+    } catch { if (id === reqId.current && replace) setItems([]); }
+    if (id === reqId.current) setLoading(false);
   };
-  useEffect(() => { setItems([]); fetchPage(1, true); document.title = title || 'நுட்பம்'; }, [slug, q]);
+  useEffect(() => {
+    const hit = peek(paths.posts(query(1))); // show the cached list at once if we have it
+    setItems(hit ? hit.items : []); setTotal(hit ? hit.total : 0);
+    fetchPage(1, true);
+  }, [slug, q]);
+  useEffect(() => { document.title = title || 'நுட்பம்'; }, [title]);
 
   return (
     <div className="wrap lay" id="v-list">
       <section className="box"><Head title={title} />
         {!loading && !items.length && <p>எந்தக் கட்டுரையும் கிடைக்கவில்லை.</p>}
-        <div className="grid">{items.map((p) => <Card key={p.id} p={p} />)}</div>
+        {loading && !items.length ? <Skeleton cards={6} /> : <div className="grid">{items.map((p) => <Card key={p.id} p={p} />)}</div>}
         {items.length < total && <div className="rm"><button onClick={() => fetchPage(page + 1)} disabled={loading}>மேலும் கட்டுரைகள் ›</button></div>}
       </section>
       {/* no ads on pages without content (AdSense policy) */}

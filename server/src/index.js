@@ -7,6 +7,7 @@ import { globalLimit } from './limits.js';
 import publicRoutes from './routes/public.js';
 import adminRoutes from './routes/admin.js';
 import seoRoutes from './routes/seo.js';
+import { setCachePort, warmPublicCache } from './cache.js';
 
 const app = express();
 app.disable('x-powered-by');
@@ -72,5 +73,9 @@ app.use((err, req, res, next) => {
   res.status(500).json({ error: 'server_error' });
 });
 
-app.listen(cfg.port, () => console.log(`Nutpam API listening on :${cfg.port}`));
+app.listen(cfg.port, () => {
+  console.log(`Nutpam API listening on :${cfg.port}`);
+  setCachePort(cfg.port);
+  warmPublicCache(); // first visitor gets the home page from memory
+});
 export default app;

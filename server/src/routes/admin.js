@@ -4,6 +4,7 @@ import crypto from 'node:crypto';
 import { sb } from '../supabase.js';
 import { cfg } from '../config.js';
 import { requireAdmin, allow } from '../auth.js';
+import { clearPublicCache } from '../cache.js';
 import { cleanHtml, readMinutes } from '../sanitize.js';
 import { loginStartLimit, adminLimit } from '../limits.js';
 import { postInput, categoryInput, adSlotInput, settingsInput, userInput, userUpdate, parse, makeSlug } from '../validate.js';
@@ -17,6 +18,11 @@ r.post('/session/start', loginStartLimit, requireAdmin({ start: true }), (req, r
   res.json({ user: req.user, idleMinutes: cfg.idleMinutes }));
 
 r.use(adminLimit, requireAdmin());
+// Any successful change (post, category, ads, settings) clears the public cache so visitors see it at once.
+r.use((req, res, next) => {
+  if (req.method !== 'GET') res.on('finish', () => { if (res.statusCode < 400) clearPublicCache(); });
+  next();
+});
 
 r.get('/me', (req, res) => res.json({ user: req.user, idleMinutes: cfg.idleMinutes }));
 r.post('/session/end', wrap(async (req, res) => {

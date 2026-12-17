@@ -1,9 +1,9 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
-import { api } from '../api.js';
+import { api, peek, paths } from '../api.js';
 import { useSite } from '../site.jsx';
 import AdSlot from '../components/AdSlot.jsx';
-import { Card, Row, Li, Overlay, Numbered, Head, Cover, Meta } from '../components/Posts.jsx';
+import { Card, Row, Li, Overlay, Numbered, Head, Cover, Meta, Skeleton } from '../components/Posts.jsx';
 import { Newsletter } from '../components/Layout.jsx';
 import { WeatherMoon, Digest, Videos, GamesZone, YouTubeRow, AppPromo } from '../components/Extras.jsx';
 
@@ -13,20 +13,27 @@ function Feed() {
   const [items, setItems] = useState([]); const [page, setPage] = useState(0);
   const [busy, setBusy] = useState(false); const [done, setDone] = useState(false);
   const end = useRef(null);
+  // A ref, not state, guards loading: the observer can fire twice before React re-renders,
+  // which used to load the same page twice (duplicate cards, jumping layout).
+  const st = useRef({ busy: false, done: false, page: 0 });
   const load = async () => {
-    if (busy || done) return; setBusy(true);
+    const s = st.current;
+    if (s.busy || s.done) return;
+    s.busy = true; setBusy(true);
     try {
-      const r = await api.posts({ page: page + 1, limit: 9 });
-      setItems((x) => [...x, ...r.items]); setPage(page + 1);
-      if (page + 1 >= MAX_PAGES || page * 9 + r.items.length >= r.total) setDone(true);
-    } catch { setDone(true); }
-    setBusy(false);
+      const n = s.page + 1;
+      const r = await api.posts({ page: n, limit: 9 });
+      setItems((x) => { const seen = new Set(x.map((p) => p.id)); return [...x, ...r.items.filter((p) => !seen.has(p.id))]; });
+      s.page = n; setPage(n);
+      if (n >= MAX_PAGES || (n - 1) * 9 + r.items.length >= r.total) { s.done = true; setDone(true); }
+    } catch { s.done = true; setDone(true); }
+    s.busy = false; setBusy(false);
   };
   useEffect(() => {
     const io = new IntersectionObserver((e) => { if (e[0].isIntersecting) load(); }, { rootMargin: '300px' });
     if (end.current) io.observe(end.current);
     return () => io.disconnect();
-  });
+  }, []);
   const stopped = done && page >= MAX_PAGES;
   return (
     <section className="box">
@@ -45,8 +52,10 @@ const FeedItem = ({ p, adAfter }) => (<><Card p={p} />{adAfter && <div style={{ 
 
 export default function Home() {
   const { settings } = useSite();
-  const [d, setD] = useState(null); const [err, setErr] = useState(false); const [kind, setKind] = useState('all');
-  useEffect(() => { document.title = settings.site_name ? `${settings.site_name}: தமிழில் தொழில்நுட்பமும் அறிவியலும்` : 'நுட்பம்'; api.home().then(setD).catch(() => setErr(true)); }, [settings.site_name]);
+  // Start from cached data when the visitor comes back, so the page never blanks out.
+  const [d, setD] = useState(() => peek(paths.home) || null); const [err, setErr] = useState(false); const [kind, setKind] = useState('all');
+  useEffect(() => { api.home().then(setD).catch(() => setErr(true)); }, []); // load once, not again when settings arrive
+  useEffect(() => { document.title = settings.site_name ? `${settings.site_name}: தமிழில் தொழில்நுட்பமும் அறிவியலும்` : 'நுட்பம்'; }, [settings.site_name]);
 
   const byCat = useMemo(() => {
     if (!d) return [];
@@ -54,7 +63,7 @@ export default function Home() {
   }, [d]);
 
   if (err) return <div className="wrap"><p className="box" style={{ marginTop: 16 }}>தரவை ஏற்ற முடியவில்லை. சிறிது நேரம் கழித்து முயலுங்கள்.</p></div>;
-  if (!d) return <div className="wrap"><p className="box" style={{ marginTop: 16 }}>ஏற்றுகிறது…</p></div>;
+  if (!d) return <div className="wrap"><section className="box" style={{ marginTop: 16 }}><Skeleton hero cards={6} /></section></div>;
   if (!d.latest.length) return <div className="wrap"><p className="box" style={{ marginTop: 16 }}>இன்னும் கட்டுரைகள் இல்லை.</p></div>;
 
   const [lead, ...rest] = d.latest;

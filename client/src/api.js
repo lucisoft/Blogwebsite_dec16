@@ -18,12 +18,35 @@ async function call(path, { method = 'GET', body, auth = false, form } = {}) {
   return json;
 }
 
+// Small in-memory cache for public GET calls. A page that was seen (or prefetched on hover)
+// opens instantly instead of flashing an empty "loading" screen. Entries live 60 seconds;
+// the same request in flight is shared, not sent twice.
+const TTL = 60_000;
+const cache = new Map();
+const cached = (path) => {
+  const hit = cache.get(path);
+  if (hit && (hit.data !== undefined ? Date.now() - hit.at < TTL : true)) return hit.promise;
+  const promise = call(path).then((data) => { cache.set(path, { data, at: Date.now(), promise }); return data; })
+    .catch((e) => { cache.delete(path); throw e; });
+  cache.set(path, { promise, at: Date.now() });
+  return promise;
+};
+/** Returns already loaded data for a path right away (or undefined). */
+export const peek = (path) => { const h = cache.get(path); return h && h.data !== undefined && Date.now() - h.at < TTL ? h.data : undefined; };
+export const paths = {
+  home: '/home',
+  post: (slug) => `/posts/${encodeURIComponent(slug)}`,
+  posts: (p) => `/posts?${new URLSearchParams(p)}`,
+};
+/** Starts loading an article in the background (used on hover / touch of a link). */
+export const prefetchPost = (slug) => { if (slug) cached(paths.post(slug)).catch(() => {}); };
+
 export const api = {
-  site: () => call('/site'),
-  categories: () => call('/categories'),
-  home: () => call('/home'),
-  posts: (p) => call(`/posts?${new URLSearchParams(p)}`),
-  post: (slug) => call(`/posts/${encodeURIComponent(slug)}`),
+  site: () => cached('/site'),
+  categories: () => cached('/categories'),
+  home: () => cached(paths.home),
+  posts: (p) => cached(paths.posts(p)),
+  post: (slug) => cached(paths.post(slug)),
   view: (slug) => call(`/posts/${encodeURIComponent(slug)}/view`, { method: 'POST' }).catch(() => {}),
   rate: (slug, stars) => call(`/posts/${encodeURIComponent(slug)}/rate`, { method: 'POST', body: { stars } }),
   contact: (b) => call('/contact', { method: 'POST', body: b }),

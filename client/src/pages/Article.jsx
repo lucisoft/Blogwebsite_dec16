@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useState } from 'react';
 import { Link, useParams } from 'react-router-dom';
 import DOMPurify from 'dompurify';
-import { api } from '../api.js';
+import { api, peek, paths } from '../api.js';
 import AdSlot from '../components/AdSlot.jsx';
 import { Card, Cover, Li, Meta } from '../components/Posts.jsx';
 
@@ -20,14 +20,21 @@ export default function Article() {
   const { slug } = useParams();
   const [d, setD] = useState(null); const [miss, setMiss] = useState(false); const [mine, setMine] = useState(0);
   useEffect(() => {
-    setD(null); setMiss(false); setMine(0);
-    api.post(slug).then((r) => { setD(r); document.title = `${r.post.title} | நுட்பம்`; }).catch(() => setMiss(true));
+    // Use the copy already loaded (on hover or an earlier visit) so the article shows at once.
+    setD(peek(paths.post(slug)) || null); setMiss(false); setMine(0);
+    let live = true;
+    api.post(slug).then((r) => { if (!live) return; setD(r); document.title = `${r.post.title} | நுட்பம்`; }).catch(() => live && setMiss(true));
     const t = setTimeout(() => api.view(slug), 3000); // count a read only after 3 seconds
-    return () => clearTimeout(t);
+    return () => { live = false; clearTimeout(t); };
   }, [slug]);
 
   if (miss) return <div className="wrap"><section className="page"><h1>கட்டுரை கிடைக்கவில்லை</h1><p><Link to="/">முகப்புக்குத் திரும்பு</Link></p></section></div>;
-  if (!d) return <div className="wrap"><p className="box" style={{ marginTop: 16 }}>ஏற்றுகிறது…</p></div>;
+  if (!d) return (
+    <div className="wrap lay"><article className="box article skel" aria-busy="true" aria-label="ஏற்றுகிறது">
+      <div className="sk sk-line short" /><div className="sk sk-title" /><div className="sk sk-title short" />
+      <div className="hero sk" /><div className="sk sk-line" /><div className="sk sk-line" /><div className="sk sk-line short" />
+    </article><aside className="rail" /></div>
+  );
   const p = d.post;
   const rate = async (n) => { setMine(n); try { await api.rate(slug, n); } catch {} };
 

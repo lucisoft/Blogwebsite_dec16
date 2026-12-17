@@ -4,8 +4,10 @@ import { sb } from '../supabase.js';
 import { cfg } from '../config.js';
 import { listQuery, ratingInput, contactInput, newsletterInput, parse } from '../validate.js';
 import { formLimit, rateLimitVote, viewLimit } from '../limits.js';
+import { publicCache, clearPublicCache } from '../cache.js';
 
 const r = Router();
+r.use(publicCache);
 const COLS = 'id,slug,title,summary,cover_url,cover_alt,kind,views,rating_avg,rating_count,read_minutes,published_at,tags,categories(slug,name_ta,color)';
 const live = (q) => q.eq('status', 'published').lte('published_at', new Date().toISOString());
 const wrap = (fn) => (req, res, next) => fn(req, res, next).catch(next);
@@ -34,12 +36,9 @@ r.get('/home', wrap(async (req, res) => {
 
 r.get('/posts', wrap(async (req, res) => {
   const q = parse(listQuery, req.query, res); if (!q) return;
-  let query = live(sb.from('posts').select(COLS, { count: 'exact' }));
-  if (q.category) {
-    const { data: c } = await sb.from('categories').select('id').eq('slug', q.category).maybeSingle();
-    if (!c) return res.json({ items: [], total: 0, page: q.page });
-    query = query.eq('category_id', c.id);
-  }
+  // One round trip: filter on the joined category slug instead of looking up its id first.
+  let query = live(sb.from('posts').select(q.category ? COLS.replace('categories(', 'categories!inner(') : COLS, { count: 'exact' }));
+  if (q.category) query = query.eq('categories.slug', q.category);
   if (q.q) query = query.ilike('title', `%${q.q.replace(/[%_\\,()]/g, ' ')}%`);
   const from = (q.page - 1) * q.limit;
   const { data, count, error } = await query.order('published_at', { ascending: false }).range(from, from + q.limit - 1);
@@ -71,6 +70,7 @@ r.post('/posts/:slug/rate', rateLimitVote, wrap(async (req, res) => {
   if (!/^[a-z0-9-]{3,80}$/.test(req.params.slug)) return res.status(404).json({ error: 'not_found' });
   const { error } = await sb.rpc('rate_post', { p_slug: req.params.slug, p_hash: voterHash(req), p_stars: body.stars });
   if (error) throw error;
+  clearPublicCache(); // new average shows on the next load
   res.status(204).end();
 }));
 
