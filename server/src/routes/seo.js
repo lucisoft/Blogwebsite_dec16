@@ -11,6 +11,22 @@ r.get('/robots.txt', (req, res) => {
   );
 });
 
+// Google Analytics 4 start-up code. It is a file (not inline) so the strict CSP needs no 'unsafe-inline'.
+// Only sent when GA_MEASUREMENT_ID is set. A visitor who refused cookies (localStorage ck = 'n')
+// is counted without cookies (Consent Mode "denied"). Page views are sent by the app on each page
+// change (client/src/seo.js), so the first view is not counted twice.
+export const gaScript = (id) => `(function(){var id=${JSON.stringify(id)};window.dataLayer=window.dataLayer||[];
+function gtag(){dataLayer.push(arguments);}window.gtag=gtag;
+var no=false;try{no=localStorage.getItem('ck')==='n';}catch(e){}
+var v=no?'denied':'granted';
+gtag('consent','default',{analytics_storage:v,ad_storage:v,ad_user_data:v,ad_personalization:v});
+gtag('js',new Date());gtag('config',id,{send_page_view:false});})();
+`;
+r.get('/ga.js', (req, res) => {
+  if (!cfg.gaId) return res.status(404).type('text/javascript').send('');
+  res.type('text/javascript').set('Cache-Control', 'public, max-age=300').send(gaScript(cfg.gaId));
+});
+
 // Google AdSense requires this file at the site root.
 r.get('/ads.txt', async (req, res, next) => {
   try {

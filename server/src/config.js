@@ -21,9 +21,12 @@ export const cfg = {
   trustProxy: process.env.TRUST_PROXY === '1',
   clientDist: process.env.CLIENT_DIST || '',
   isProd: process.env.NODE_ENV === 'production',
+  // Google Analytics 4 measurement id (G-XXXXXXXXXX). Empty = no analytics.
+  gaId: /^G-[A-Z0-9]{4,20}$/.test((process.env.GA_MEASUREMENT_ID || '').trim()) ? process.env.GA_MEASUREMENT_ID.trim() : '',
 };
 
 // Catch the most common go-live mistakes early (shown in the server log / pm2 logs).
+if (process.env.GA_MEASUREMENT_ID && !cfg.gaId) console.warn('WARNING: GA_MEASUREMENT_ID should look like G-XXXXXXXXXX. Analytics is off.');
 if (cfg.isProd) {
   if (/localhost|127\.0\.0\.1/.test(cfg.siteUrl)) console.warn('WARNING: SITE_URL still points to localhost. Set it to your https:// domain in server/.env');
   else if (!cfg.siteUrl.startsWith('https://')) console.warn('WARNING: SITE_URL should start with https://');

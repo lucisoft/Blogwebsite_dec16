@@ -88,8 +88,11 @@ export async function pageFor(urlPath) {
   return notFound;
 }
 
-/** Puts the page's tags into the built index.html. */
-export const fillTemplate = (html, pg) => {
+export const gaTags = (id) => (id ? `<script src="/ga.js"></script>
+  <script async src="https://www.googletagmanager.com/gtag/js?id=${encodeURIComponent(id)}"></script>` : '');
+
+/** Puts the page's tags into index.html (the built one, or Vite's in development). */
+export const fillTemplate = (html, pg, gaId = cfg.gaId) => {
   const head = [
     `<link rel="canonical" href="${esc(pg.url)}">`,
     `<meta name="robots" content="${pg.robots}">`,
@@ -104,7 +107,7 @@ export const fillTemplate = (html, pg) => {
     `<meta name="twitter:title" content="${esc(pg.ogTitle)}">`,
     pg.desc ? `<meta name="twitter:description" content="${esc(pg.desc)}">` : '',
     `<meta name="twitter:image" content="${esc(pg.image)}">`,
-    pg.extra, ldTag(pg.ld),
+    pg.extra, ldTag(pg.ld), gaTags(gaId),
   ].filter(Boolean).join('\n  ');
   return html
     .replace(/<title>[\s\S]*?<\/title>/, `<title>${esc(pg.title)}</title>`)

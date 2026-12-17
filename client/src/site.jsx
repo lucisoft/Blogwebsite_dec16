@@ -12,7 +12,13 @@ export function SiteProvider({ children }) {
     Promise.all([api.site(), api.categories()]).then(([s, c]) => set({ ...s, categories: c })).catch(() => {});
   }, []);
 
-  const setConsent = (v) => { try { localStorage.setItem('ck', v); } catch {} setConsentState(v); };
+  const setConsent = (v) => {
+    try { localStorage.setItem('ck', v); } catch {}
+    setConsentState(v);
+    // tell Google Analytics (if on) about the visitor's choice
+    const g = v === 'n' ? 'denied' : 'granted';
+    window.gtag?.('consent', 'update', { analytics_storage: g, ad_storage: g, ad_user_data: g, ad_personalization: g });
+  };
 
   // Load the AdSense script once we know the publisher id and the visitor has not refused.
   // For EEA/UK/Switzerland visitors, replace the simple banner with Google's certified CMP (see README).

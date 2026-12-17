@@ -72,6 +72,19 @@ test('page tags: values are escaped and JSON-LD cannot break out of its script t
   assert.ok(out.includes('<noscript><div class="wrap page"><h1>B</h1></div></noscript>'));
 });
 
+test('Google Analytics tags only when a measurement id is set', async () => {
+  const { fillTemplate } = await import('../src/render.js');
+  const { gaScript } = await import('../src/routes/seo.js');
+  const tpl = '<html><head><title>x</title></head><body><div id="root"></div></body></html>';
+  const pg = { site: 'S', title: 't', ogTitle: 't', desc: '', url: 'https://e.com/', image: 'https://e.com/i.png', type: 'website', robots: 'index', extra: '', ld: null, body: '' };
+  assert.ok(!fillTemplate(tpl, pg, '').includes('googletagmanager'));
+  const on = fillTemplate(tpl, pg, 'G-ABC123');
+  assert.ok(on.includes('<script src="/ga.js"></script>'));
+  assert.ok(on.includes('https://www.googletagmanager.com/gtag/js?id=G-ABC123'));
+  const js = gaScript('G-ABC123');
+  assert.ok(js.includes('"G-ABC123"') && js.includes('send_page_view:false') && js.includes("'consent','default'"));
+});
+
 test('owner name and bio settings are accepted, too long is refused', () => {
   assert.ok(v.settingsInput.safeParse({ owner_name: 'பிரதீஷ்', owner_bio: 'தொழில்நுட்ப எழுத்தாளர்' }).success);
   assert.ok(!v.settingsInput.safeParse({ owner_name: 'x'.repeat(81) }).success);

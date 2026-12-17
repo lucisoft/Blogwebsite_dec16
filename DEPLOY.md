@@ -90,6 +90,8 @@ sudo certbot --nginx -d example.com -d www.example.com --redirect -m உங்�
 
 இப்போது `https://www.example.com` திறக்க வேண்டும்.
 
+> **முக்கியம்:** எல்லாப் பக்கங்களும் Nginx-இலிருந்து Node-க்கு (port 4000) போக வேண்டும். `client/dist/index.html`-ஐ Nginx நேரடியாகக் காட்டினால் (`root` / `try_files`), எல்லாக் கட்டுரைகளுக்கும் ஒரே தலைப்பும் WhatsApp/Facebook preview-வும் வரும். சரிபார்க்க: `curl -s https://www.example.com/a/ஒரு-கட்டுரை-slug | grep -E '<title>|og:title'` — அந்தக் கட்டுரையின் தலைப்பு வர வேண்டும்.
+
 ## 6. Supabase அமைப்புகள்
 
 Supabase dashboard-இல்:
@@ -108,6 +110,7 @@ Supabase dashboard-இல்:
 - [ ] **Google Search Console**: domain-ஐச் சேர்த்து (DNS TXT மூலம் சரிபார்த்து), Sitemaps-இல் `sitemap.xml` சமர்ப்பிக்கவும். Bing Webmaster Tools-இலும் அதே.
 - [ ] ஒரு கட்டுரை link-ஐ WhatsApp-இல் அனுப்பிப் பாருங்கள்: தலைப்பு, படம் வர வேண்டும். (Facebook Sharing Debugger, Google Rich Results Test-இலும் சோதிக்கலாம்.)
 - [ ] AdSense: 20-30 சொந்தக் கட்டுரைகள் வெளியிட்ட பின் விண்ணப்பிக்கவும்; Admin → விளம்பரங்கள்-இல் Publisher ID.
+- [ ] **Google Analytics (விருப்பம்)**: Google Analytics-இல் GA4 property உருவாக்கி, Admin → Data streams → Web-இல் உள்ள Measurement ID (`G-XXXXXXXXXX`)-ஐ `server/.env`-இல் `GA_MEASUREMENT_ID=G-XXXXXXXXXX` என எழுதி `pm2 restart nutpam`. காலியாக விட்டால் Analytics இல்லை. பாதுகாப்பு அமைப்பு (CSP) Google-இன் hosts-ஐ ஏற்கனவே அனுமதிக்கிறது; குக்கீ மறுத்தவர்களுக்கு cookie இல்லாமல் மட்டும் கணக்கிடும். Analytics → Reports → Realtime-இல் உங்கள் வருகை தெரிய வேண்டும்.
 
 ## 8. புதுப்பித்தல் (GitHub-இல் மாற்றம் வந்தால்)
 

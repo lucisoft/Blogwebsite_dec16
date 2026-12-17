@@ -38,6 +38,8 @@ nutpam-app/
 5. Open http://localhost:5173 (site) and http://localhost:5173/admin (login).
 
 **Going live on your own server:** follow [DEPLOY.md](DEPLOY.md) (Linux VPS, pm2, Nginx, free HTTPS, go-live checklist). Env examples: `server/.env.production.example`, `client/.env.production.example`. Remove the sample articles with `supabase/remove-sample-content.sql`.
+
+**Google Analytics (optional):** set `GA_MEASUREMENT_ID=G-XXXXXXXXXX` in `server/.env` and restart. Empty means no analytics. The CSP already allows Google's Analytics and Tag Manager hosts. Each page's title and share tags come from the Node server, so serve every page through Node (never `dist/index.html` straight from Nginx).
 Any Node host works (Render, Railway, a VPS). Use HTTPS (the host or Cloudflare provides it).
 
 ## Admin login and automatic logout

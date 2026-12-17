@@ -23,6 +23,8 @@ const setLink = (rel, href) => {
   el.setAttribute('href', href);
 };
 
+let lastView = '';
+
 export const clip = (s, n = 160) => { const t = String(s || '').replace(/\s+/g, ' ').trim(); return t.length > n ? `${t.slice(0, n - 1)}…` : t; };
 
 /**
@@ -55,6 +57,12 @@ export function useSeo({ title = '', description = '', image = '', type = 'websi
     setMeta('name', 'twitter:title', title || site);
     setMeta('name', 'twitter:description', desc);
     setMeta('name', 'twitter:image', img);
+    // Google Analytics (only when the server set GA_MEASUREMENT_ID): one page view per address,
+    // sent after the right title is in place. See /ga.js on the server.
+    if (window.gtag && lastView !== window.location.pathname) {
+      lastView = window.location.pathname;
+      window.gtag('event', 'page_view', { page_location: window.location.href, page_title: full });
+    }
     let s = document.getElementById('ld-json');
     if (!ld) { s?.remove(); return; }
     if (!s) { s = document.createElement('script'); s.type = 'application/ld+json'; s.id = 'ld-json'; document.head.appendChild(s); }
