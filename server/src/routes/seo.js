@@ -23,12 +23,13 @@ r.get('/ads.txt', async (req, res, next) => {
 r.get('/sitemap.xml', async (req, res, next) => {
   try {
     const [p, c] = await Promise.all([
-      sb.from('posts').select('slug,updated_at').eq('status', 'published').lte('published_at', new Date().toISOString()).order('published_at', { ascending: false }).limit(5000),
+      sb.from('posts').select('slug,updated_at,categories(slug)').eq('status', 'published').lte('published_at', new Date().toISOString()).order('published_at', { ascending: false }).limit(5000),
       sb.from('categories').select('slug'),
     ]);
     const urls = [
-      ...['', '/about', '/contact', '/privacy', '/terms', '/disclaimer'].map((u) => ({ loc: u })),
-      ...(c.data || []).map((x) => ({ loc: `/c/${x.slug}` })),
+      ...['/', '/about', '/contact', '/privacy', '/terms', '/disclaimer'].map((u) => ({ loc: u })),
+      // only categories that have published articles (empty ones are noindex)
+      ...(c.data || []).filter((x) => (p.data || []).some((q) => q.categories?.slug === x.slug)).map((x) => ({ loc: `/c/${x.slug}` })),
       ...(p.data || []).map((x) => ({ loc: `/a/${x.slug}`, lastmod: x.updated_at })),
     ];
     const xml = `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n${urls

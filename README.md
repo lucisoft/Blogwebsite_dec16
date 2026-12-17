@@ -37,7 +37,7 @@ nutpam-app/
 4. **Website.** `cd client && cp .env.example .env`, fill the Supabase URL and the **anon** key. Then `npm install && npm run dev`.
 5. Open http://localhost:5173 (site) and http://localhost:5173/admin (login).
 
-Production: `cd client && npm run build`, then run the server with `NODE_ENV=production`, `CLIENT_DIST=../client/dist`, `SITE_URL=https://yourdomain`, `CLIENT_ORIGIN=https://yourdomain`, `TRUST_PROXY=1`.
+**Going live on your own server:** follow [DEPLOY.md](DEPLOY.md) (Linux VPS, pm2, Nginx, free HTTPS, go-live checklist). Env examples: `server/.env.production.example`, `client/.env.production.example`. Remove the sample articles with `supabase/remove-sample-content.sql`.
 Any Node host works (Render, Railway, a VPS). Use HTTPS (the host or Cloudflare provides it).
 
 ## Admin login and automatic logout
@@ -79,7 +79,7 @@ Still to do when going live (not code): two-step verification for admin accounts
 Admin > பயனர்கள் (admin role only): add a user with a temporary password you share privately, change roles, delete users. You cannot remove your own admin role or the last admin. Writers see only their own drafts and cannot publish.
 The very first admin is still created by hand (steps above), because nobody can log in before one exists.
 
-## Deploy (simple path, one server)
+## Deploy (short version; full steps in DEPLOY.md)
 1. Build the site: `cd client && npm ci && npm run build`.
 2. Host the Node server on Render, Railway or a VPS: `cd server && npm ci && npm start`.
 3. Set these environment variables on the host (never commit them): `SUPABASE_URL`, `SUPABASE_SERVICE_ROLE_KEY`, `HASH_SALT`, `SITE_URL` (your https domain), `CLIENT_ORIGIN` (same domain), `ADMIN_IDLE_MINUTES`, `TRUST_PROXY=1`, `CLIENT_DIST=../client/dist`, `PORT`. The client build needs `VITE_SUPABASE_URL` and `VITE_SUPABASE_ANON_KEY` at build time.

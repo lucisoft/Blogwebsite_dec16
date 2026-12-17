@@ -3,6 +3,26 @@ import { Link, useParams } from 'react-router-dom';
 import DOMPurify from 'dompurify';
 import { api, peek, paths } from '../api.js';
 import AdSlot from '../components/AdSlot.jsx';
+import { useSite } from '../site.jsx';
+import { useSeo, ORIGIN, clip } from '../seo.js';
+
+const stripTags = (h) => String(h || '').replace(/<[^>]*>/g, ' ');
+// schema.org NewsArticle + breadcrumb (same shape the server sends in the first HTML)
+const articleLd = (p, settings, origin) => {
+  const site = settings.site_name || 'நுட்பம்';
+  const url = `${origin}/a/${p.slug}`;
+  return { '@context': 'https://schema.org', '@graph': [
+    { '@type': 'NewsArticle', headline: p.title, description: p.summary || undefined, image: p.cover_url ? [p.cover_url] : [`${origin}/og-image.png`],
+      datePublished: p.published_at, dateModified: p.updated_at || p.published_at, inLanguage: 'ta', mainEntityOfPage: url,
+      author: { '@type': settings.owner_name ? 'Person' : 'Organization', name: settings.owner_name || `${site} குழு` },
+      publisher: { '@type': 'Organization', name: site, logo: { '@type': 'ImageObject', url: `${origin}/favicon.svg` } },
+      articleSection: p.categories?.name_ta, keywords: (p.tags || []).join(', ') || undefined },
+    { '@type': 'BreadcrumbList', itemListElement: [
+      { '@type': 'ListItem', position: 1, name: 'முகப்பு', item: `${origin}/` },
+      ...(p.categories ? [{ '@type': 'ListItem', position: 2, name: p.categories.name_ta, item: `${origin}/c/${p.categories.slug}` }] : []),
+      { '@type': 'ListItem', position: p.categories ? 3 : 2, name: p.title, item: url }] },
+  ] };
+};
 import { Card, Cover, Li, Meta } from '../components/Posts.jsx';
 
 function Body({ html }) {
@@ -23,10 +43,18 @@ export default function Article() {
     // Use the copy already loaded (on hover or an earlier visit) so the article shows at once.
     setD(peek(paths.post(slug)) || null); setMiss(false); setMine(0);
     let live = true;
-    api.post(slug).then((r) => { if (!live) return; setD(r); document.title = `${r.post.title} | நுட்பம்`; }).catch(() => live && setMiss(true));
+    api.post(slug).then((r) => { if (!live) return; setD(r); }).catch(() => live && setMiss(true));
     const t = setTimeout(() => api.view(slug), 3000); // count a read only after 3 seconds
     return () => { live = false; clearTimeout(t); };
   }, [slug]);
+
+  const { settings } = useSite();
+  const ap = d?.post;
+  useSeo({
+    ready: !!ap || miss, noindex: miss, type: 'article',
+    title: miss ? 'கட்டுரை கிடைக்கவில்லை' : ap?.title, description: ap?.summary || clip(stripTags(ap?.body)), image: ap?.cover_url || '',
+    jsonLd: ap ? articleLd(ap, settings, ORIGIN) : null,
+  });
 
   if (miss) return <div className="wrap"><section className="page"><h1>கட்டுரை கிடைக்கவில்லை</h1><p><Link to="/">முகப்புக்குத் திரும்பு</Link></p></section></div>;
   if (!d) return (

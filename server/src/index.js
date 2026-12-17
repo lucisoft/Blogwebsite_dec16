@@ -8,6 +8,7 @@ import publicRoutes from './routes/public.js';
 import adminRoutes from './routes/admin.js';
 import seoRoutes from './routes/seo.js';
 import { setCachePort, startCacheWarmer } from './cache.js';
+import { renderPages } from './render.js';
 
 const app = express();
 app.disable('x-powered-by');
@@ -59,8 +60,13 @@ app.use('/api', (req, res) => res.status(404).json({ error: 'not_found' }));
 if (cfg.clientDist) {
   const dist = path.resolve(cfg.clientDist);
   if (fs.existsSync(dist)) {
-    app.use(express.static(dist, { maxAge: '1h', index: false }));
-    app.get('*', (req, res) => res.sendFile(path.join(dist, 'index.html')));
+    // file names under /assets contain a content hash, so browsers may keep them for a year
+    app.use('/assets', express.static(path.join(dist, 'assets'), { maxAge: '365d', immutable: true, fallthrough: false }));
+    app.use(express.static(dist, { maxAge: '1d', index: false }));
+    // every page address gets index.html with its own title, description, share tags and schema
+    app.get('*', renderPages(dist));
+  } else {
+    console.warn(`CLIENT_DIST folder not found: ${dist}. Run "npm run build" in client/ first.`);
   }
 }
 

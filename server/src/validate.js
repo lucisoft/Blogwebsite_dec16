@@ -39,6 +39,8 @@ export const settingsInput = z.object({
   site_name: z.string().trim().min(1).max(60).optional(),
   contact_email: z.string().email().max(120).optional(),
   seo_description: z.string().trim().max(300).optional(),
+  owner_name: z.string().trim().max(80).optional(),   // shown on About page and as article author
+  owner_bio: z.string().trim().max(600).optional(),
   youtube_url: z.string().trim().max(200).regex(/^(https:\/\/[^\s"'<>]+)?$/, 'must start with https://').optional(),
   app_url: z.string().trim().max(200).regex(/^(https:\/\/[^\s"'<>]+)?$/, 'must start with https://').optional(),
   publisher_id: z.string().regex(/^(pub-[0-9]{16})?$/, 'must look like pub-1234567890123456').optional(),

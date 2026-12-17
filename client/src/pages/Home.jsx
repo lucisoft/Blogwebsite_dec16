@@ -2,6 +2,7 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { api, peek, paths } from '../api.js';
 import { useSite } from '../site.jsx';
+import { useSeo, ORIGIN } from '../seo.js';
 import AdSlot from '../components/AdSlot.jsx';
 import { Card, Row, Li, Overlay, Numbered, Head, Cover, Meta, Skeleton } from '../components/Posts.jsx';
 import { Newsletter } from '../components/Layout.jsx';
@@ -55,7 +56,8 @@ export default function Home() {
   // Start from cached data when the visitor comes back, so the page never blanks out.
   const [d, setD] = useState(() => peek(paths.home) || null); const [err, setErr] = useState(false); const [kind, setKind] = useState('all');
   useEffect(() => { api.home().then(setD).catch(() => setErr(true)); }, []); // load once, not again when settings arrive
-  useEffect(() => { document.title = settings.site_name ? `${settings.site_name}: தமிழில் தொழில்நுட்பமும் அறிவியலும்` : 'நுட்பம்'; }, [settings.site_name]);
+  useSeo({ jsonLd: { '@context': 'https://schema.org', '@type': 'WebSite', name: settings.site_name || 'நுட்பம்', url: `${ORIGIN}/`, inLanguage: 'ta',
+    potentialAction: { '@type': 'SearchAction', target: `${ORIGIN}/search?q={search_term_string}`, 'query-input': 'required name=search_term_string' } } });
 
   const byCat = useMemo(() => {
     if (!d) return [];

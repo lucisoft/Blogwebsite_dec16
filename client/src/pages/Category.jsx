@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from 'react';
 import { useParams, useSearchParams } from 'react-router-dom';
 import { api, peek, paths } from '../api.js';
 import { useSite } from '../site.jsx';
+import { useSeo, ORIGIN } from '../seo.js';
 import AdSlot from '../components/AdSlot.jsx';
 import { Card, Head, Skeleton } from '../components/Posts.jsx';
 
@@ -30,7 +31,9 @@ export default function Category({ search = false }) {
     setItems(hit ? hit.items : []); setTotal(hit ? hit.total : 0);
     fetchPage(1, true);
   }, [slug, q]);
-  useEffect(() => { document.title = title || 'நுட்பம்'; }, [title]);
+  // search result pages are not indexed (thin, endless variations); category pages are
+  useSeo({ title, description: search ? '' : cat?.description || (cat ? `${cat.name_ta}: சமீபத்திய தமிழ்க் கட்டுரைகள்` : ''), noindex: search || (!loading && !items.length), ready: search || !!cat,
+    jsonLd: !search && cat ? { '@context': 'https://schema.org', '@type': 'CollectionPage', name: cat.name_ta, url: `${ORIGIN}/c/${cat.slug}`, inLanguage: 'ta' } : null });
 
   return (
     <div className="wrap lay" id="v-list">

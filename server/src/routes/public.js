@@ -8,7 +8,7 @@ import { publicCache, clearPublicCache } from '../cache.js';
 
 const r = Router();
 r.use(publicCache);
-const COLS = 'id,slug,title,summary,cover_url,cover_alt,kind,views,rating_avg,rating_count,read_minutes,published_at,tags,categories(slug,name_ta,color)';
+const COLS = 'id,slug,title,summary,cover_url,cover_alt,kind,views,rating_avg,rating_count,read_minutes,published_at,updated_at,tags,categories(slug,name_ta,color)';
 const live = (q) => q.eq('status', 'published').lte('published_at', new Date().toISOString());
 const wrap = (fn) => (req, res, next) => fn(req, res, next).catch(next);
 
@@ -77,7 +77,7 @@ r.post('/posts/:slug/rate', rateLimitVote, wrap(async (req, res) => {
 // public site settings + ad slots (only what the browser needs)
 r.get('/site', wrap(async (req, res) => {
   const [s, a] = await Promise.all([
-    sb.from('site_settings').select('key,value').in('key', ['site_name', 'contact_email', 'publisher_id', 'seo_description', 'youtube_url', 'app_url']),
+    sb.from('site_settings').select('key,value').in('key', ['site_name', 'contact_email', 'publisher_id', 'seo_description', 'youtube_url', 'app_url', 'owner_name', 'owner_bio']),
     sb.from('ad_slots').select('key,slot_id,enabled'),
   ]);
   if (s.error) throw s.error; if (a.error) throw a.error;

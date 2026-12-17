@@ -59,3 +59,20 @@ test('settings links must be https', () => {
   assert.ok(v.settingsInput.safeParse({ app_url: '' }).success);
   assert.ok(!v.settingsInput.safeParse({ youtube_url: 'javascript:alert(1)' }).success);
 });
+
+test('page tags: values are escaped and JSON-LD cannot break out of its script tag', async () => {
+  const { fillTemplate } = await import('../src/render.js');
+  const tpl = '<html><head><title>x</title><meta name="description" content="x"></head><body><div id="root"></div></body></html>';
+  const out = fillTemplate(tpl, { site: 'S', title: 'A "quoted" <b>title</b>', ogTitle: 'T', desc: 'd & <i>', url: 'https://e.com/a/x', image: 'https://e.com/i.png',
+    type: 'article', robots: 'index, follow', extra: '', ld: { headline: '</script><script>alert(1)</script>' }, body: '<h1>B</h1>' });
+  assert.ok(out.includes('<title>A &quot;quoted&quot; &lt;b&gt;title&lt;/b&gt;</title>'));
+  assert.ok(out.includes('content="d &amp; &lt;i&gt;"'));
+  assert.ok(!out.includes('</script><script>alert(1)'), 'JSON-LD must escape <');
+  assert.ok(out.includes('<link rel="canonical" href="https://e.com/a/x">'));
+  assert.ok(out.includes('<noscript><div class="wrap page"><h1>B</h1></div></noscript>'));
+});
+
+test('owner name and bio settings are accepted, too long is refused', () => {
+  assert.ok(v.settingsInput.safeParse({ owner_name: 'பிரதீஷ்', owner_bio: 'தொழில்நுட்ப எழுத்தாளர்' }).success);
+  assert.ok(!v.settingsInput.safeParse({ owner_name: 'x'.repeat(81) }).success);
+});

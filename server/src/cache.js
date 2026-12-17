@@ -52,6 +52,16 @@ export const startCacheWarmer = () => {
 /** After an admin change: drop old answers and load the new ones right away. */
 export const clearPublicCache = () => { store.clear(); warmPublicCache(); };
 
+/** Reads a public API answer: from memory when we have it, else loads it (null if missing). */
+export const getJson = async (key) => {
+  const hit = store.get(key);
+  if (hit && Date.now() - hit.at < STALE_MS) {
+    if (Date.now() - hit.at >= FRESH_MS) refresh(key);
+    return hit.body;
+  }
+  return refresh(key);
+};
+
 /** Express middleware: caches 200 JSON answers of GET requests by URL. */
 export const publicCache = (req, res, next) => {
   if (req.method !== 'GET') return next();

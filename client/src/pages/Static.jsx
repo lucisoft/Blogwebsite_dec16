@@ -4,13 +4,34 @@ import DOMPurify from 'dompurify';
 import { api } from '../api.js';
 import { useSite } from '../site.jsx';
 import * as legal from '../legal.js';
+import { useSeo } from '../seo.js';
 
 const TITLES = { about: 'எங்களைப் பற்றி', privacy: 'தனியுரிமைக் கொள்கை', terms: 'விதிமுறைகள்', disclaimer: 'பொறுப்புத் துறப்பு' };
 
+const DESCS = {
+  about: 'இந்தத் தளம், அதன் நோக்கம் மற்றும் ஆசிரியர் பற்றி.',
+  privacy: 'நாங்கள் சேகரிக்கும் தகவல்கள், குக்கீகள், Google AdSense விளம்பரங்கள் மற்றும் உங்கள் உரிமைகள்.',
+  terms: 'இந்தத் தளத்தைப் பயன்படுத்துவதற்கான விதிமுறைகள் மற்றும் நிபந்தனைகள்.',
+  disclaimer: 'இந்தத் தளத்தின் தகவல்கள் பற்றிய பொறுப்புத் துறப்பு.',
+};
+const esc = (s) => String(s).replace(/[<>&"]/g, (c) => ({ '<': '&lt;', '>': '&gt;', '&': '&amp;', '"': '&quot;' }[c]));
+
+/** Fills the placeholders in legal.js with the real details from Admin > Settings. */
+export const fillLegal = (text, settings) => {
+  const site = esc(settings.site_name || 'நுட்பம்');
+  const email = settings.contact_email ? `<a href="mailto:${esc(settings.contact_email)}">${esc(settings.contact_email)}</a>` : 'தொடர்புப் பக்கத்தில் உள்ள';
+  const author = settings.owner_name
+    ? `<h2>ஆசிரியர்</h2><p><strong>${esc(settings.owner_name)}</strong></p>${settings.owner_bio ? `<p>${esc(settings.owner_bio)}</p>` : ''}`
+    : '';
+  const date = new Date(legal.LEGAL_UPDATED).toLocaleDateString('ta-IN', { year: 'numeric', month: 'long', day: 'numeric' });
+  return text.replaceAll('__SITE__', site).replaceAll('__EMAIL__', email).replaceAll('__AUTHOR__', author).replaceAll('__DATE__', date);
+};
+
 export function Static({ page }) {
   const nav = useNavigate();
-  useEffect(() => { document.title = `${TITLES[page]} | நுட்பம்`; }, [page]);
-  const html = legal[page].replace('__DATE__', new Date().toLocaleDateString('ta-IN', { year: 'numeric', month: 'long', day: 'numeric' }));
+  const { settings } = useSite();
+  useSeo({ title: TITLES[page], description: DESCS[page] });
+  const html = fillLegal(legal[page], settings);
   // keep in-site links inside the app (no full page reload)
   const click = (e) => { const a = e.target.closest('a'); const h = a?.getAttribute('href'); if (h && h.startsWith('/')) { e.preventDefault(); nav(h); } };
   return (
@@ -25,7 +46,7 @@ export function Contact() {
   const { settings } = useSite();
   const [f, setF] = useState({ name: '', email: '', subject: '', message: '', website: '' });
   const [s, setS] = useState('');
-  useEffect(() => { document.title = 'தொடர்பு | நுட்பம்'; }, []);
+  useSeo({ title: 'தொடர்பு', description: 'கருத்துகள், திருத்தங்கள், கட்டுரை யோசனைகள் அல்லது விளம்பர விசாரணைகளுக்கு எங்களைத் தொடர்பு கொள்ளுங்கள்.' });
   const set = (k) => (e) => setF({ ...f, [k]: e.target.value });
   const submit = async (e) => {
     e.preventDefault(); setS('');

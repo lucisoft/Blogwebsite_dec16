@@ -1,5 +1,11 @@
 node_modules
 dist
+# secrets: never commit real env files
 .env
 .env.*
+# example files (no secrets) are committed
 !.env.example
+!.env.production.example
+# server logs
+logs/
+*.log
