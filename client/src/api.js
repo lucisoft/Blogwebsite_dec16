@@ -1,10 +1,11 @@
-import { supabase } from './supabase.js';
+// Supabase (login) code is loaded only for admin calls, so normal visitors download much less.
+const sbClient = () => import('./supabase.js').then((m) => m.supabase);
 
 async function call(path, { method = 'GET', body, auth = false, form } = {}) {
   const headers = {};
   if (body !== undefined) headers['Content-Type'] = 'application/json';
   if (auth) {
-    const { data } = await supabase.auth.getSession();
+    const { data } = await (await sbClient()).auth.getSession();
     if (!data.session) throw Object.assign(new Error('login_required'), { status: 401, code: 'login_required' });
     headers.Authorization = `Bearer ${data.session.access_token}`;
   }
@@ -12,7 +13,7 @@ async function call(path, { method = 'GET', body, auth = false, form } = {}) {
   if (res.status === 204) return null;
   const json = await res.json().catch(() => ({}));
   if (!res.ok) {
-    if (auth && res.status === 401) await supabase.auth.signOut(); // idle timeout or bad token: leave
+    if (auth && res.status === 401) await (await sbClient()).auth.signOut(); // idle timeout or bad token: leave
     throw Object.assign(new Error(json.error || 'request_failed'), { status: res.status, code: json.error, details: json.details });
   }
   return json;

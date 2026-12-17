@@ -18,13 +18,17 @@ const WMO = (c) => (c === 0 ? '☀️ தெளிவு' : c <= 3 ? '⛅ மே
 
 /* ---------- weather (free Open-Meteo, no key) + moon ---------- */
 export function WeatherMoon() {
-  const [w, setW] = useState(null);
+  // The weather service can be slow (seconds), so the last answer is kept for 30 minutes.
+  const KEY = 'wx-chennai';
+  const [w, setW] = useState(() => { try { const c = JSON.parse(localStorage.getItem(KEY)); return c && Date.now() - c.at < 30 * 60_000 ? c.w : null; } catch { return null; } });
   const moon = useMemo(() => moonPhase(), []);
   useEffect(() => {
+    if (w) return;
     const ctl = new AbortController();
+    const t = setTimeout(() => ctl.abort(), 10_000);
     fetch('https://api.open-meteo.com/v1/forecast?latitude=13.08&longitude=80.27&current=temperature_2m,weather_code&timezone=auto', { signal: ctl.signal })
-      .then((r) => (r.ok ? r.json() : Promise.reject())).then((j) => setW(j.current)).catch(() => {});
-    return () => ctl.abort();
+      .then((r) => (r.ok ? r.json() : Promise.reject())).then((j) => { setW(j.current); try { localStorage.setItem(KEY, JSON.stringify({ w: j.current, at: Date.now() })); } catch {} }).catch(() => {});
+    return () => { clearTimeout(t); ctl.abort(); };
   }, []);
   return (
     <section className="box wx"><Head title="வானிலை · நிலா" />
